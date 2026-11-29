@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: oja
+      POSTGRES_PASSWORD: oja
+      POSTGRES_DB: oja
+    volumes:
+      - oja-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oja"]
+      interval: 3s
+      retries: 20
+
+  server:
+    build: ./server
+    environment:
+      DATABASE_URL: postgres://oja:oja@db:5432/oja?sslmode=disable
+      ALLOW_SIGNUP: "true"
+      DEMO_MODE: ${DEMO_MODE:-true}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  oja-db:

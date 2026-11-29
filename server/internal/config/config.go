@@ -1,0 +1,39 @@
+package config
+
+import (
+	"os"
+	"strconv"
+)
+
+type Config struct {
+	Addr         string
+	DatabaseURL  string
+	CookieSecure bool
+	AllowSignup  bool
+	DemoMode     bool
+}
+
+func Load() Config {
+	return Config{
+		Addr:         env("ADDR", ":8080"),
+		DatabaseURL:  env("DATABASE_URL", "postgres://oja:oja@localhost:5432/oja?sslmode=disable"),
+		CookieSecure: boolEnv("COOKIE_SECURE", false),
+		AllowSignup:  boolEnv("ALLOW_SIGNUP", true),
+		DemoMode:     boolEnv("DEMO_MODE", false),
+	}
+}
+
+func env(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func boolEnv(key string, fallback bool) bool {
+	v, err := strconv.ParseBool(os.Getenv(key))
+	if err != nil {
+		return fallback
+	}
+	return v
+}
