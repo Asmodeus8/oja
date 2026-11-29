@@ -2,6 +2,7 @@ package seed
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -100,7 +101,7 @@ func demoProjects(c *client, now time.Time, owners, companies, deals []string) e
 	return nil
 }
 
-func demoDesk(c *client, owners, companies, contacts []string) error {
+func demoDesk(ctx context.Context, pool *pgxpool.Pool, c *client, owners, companies, contacts []string) error {
 	tickets := []struct {
 		subject, body, priority, channel string
 		company                          int
@@ -108,17 +109,18 @@ func demoDesk(c *client, owners, companies, contacts []string) error {
 		replies                          []string
 		note                             string
 		status                           string
+		ageHours                         int
 	}{
 		{"Inverter beeping at night", "Our inverter beeps every few minutes after 11pm and the display shows E04. Please help.", "high", "whatsapp", 3, 3,
-			[]string{"Thanks Segun. E04 is a battery low-voltage warning. We'll check the battery settings remotely now."}, "Battery cut-off set to 44V, should be 48V.", "resolved"},
+			[]string{"Thanks Segun. E04 is a battery low-voltage warning. We'll check the battery settings remotely now."}, "Battery cut-off set to 44V, should be 48V.", "resolved", 30},
 		{"Request for maintenance visit", "We'd like the quarterly maintenance visit moved to next Tuesday.", "low", "email", 5, 2,
-			[]string{"Done, Tuesday 10am is booked for you."}, "", "closed"},
+			[]string{"Done, Tuesday 10am is booked for you."}, "", "closed", 80},
 		{"Panels not charging after storm", "Since the storm on Sunday the batteries stay at 40% even at noon.", "urgent", "phone", 0, 3,
-			nil, "Possible blown DC fuse. Bayo to visit.", "open"},
-		{"Invoice copy needed", "Please send a copy of last month's invoice for our auditors.", "medium", "email", 4, 0, nil, "", "open"},
+			nil, "Possible blown DC fuse. Bayo to visit.", "open", 3},
+		{"Invoice copy needed", "Please send a copy of last month's invoice for our auditors.", "medium", "email", 4, 0, nil, "", "open", 10},
 		{"Monitoring app login", "I can't log in to the monitoring app, it says my account is locked.", "medium", "web", 2, 1,
-			[]string{"We've unlocked it. Please reset your password from the link we just sent."}, "", "pending"},
-		{"Quote for extra panels", "Can we add 6 more panels to the existing system?", "low", "email", 8, -1, nil, "", "open"},
+			[]string{"We've unlocked it. Please reset your password from the link we just sent."}, "", "pending", 20},
+		{"Quote for extra panels", "Can we add 6 more panels to the existing system?", "low", "email", 8, -1, nil, "", "open", 50},
 	}
 	for _, t := range tickets {
 		body := map[string]any{"subject": t.subject, "description": t.body, "priority": t.priority, "channel": t.channel,
@@ -145,8 +147,28 @@ func demoDesk(c *client, owners, companies, contacts []string) error {
 				return err
 			}
 		}
+		if err := backdate(ctx, pool, tk.ID, time.Duration(t.ageHours)*time.Hour); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+func backdate(ctx context.Context, pool *pgxpool.Pool, ticketID string, age time.Duration) error {
+	if _, err := pool.Exec(ctx, `with ordered as (
+		select id, row_number() over (order by created_at) - 1 as n from ticket_messages where ticket_id = $1)
+		update ticket_messages m set created_at = now() - $2::interval + o.n * interval '47 minutes' from ordered o where m.id = o.id`, ticketID, fmt.Sprintf("%d hours", int(age.Hours()))); err != nil {
+		return err
+	}
+	_, err := pool.Exec(ctx, `update tickets t set
+		first_response_due = t.first_response_due - $2::interval,
+		resolution_due = t.resolution_due - $2::interval,
+		created_at = now() - $2::interval,
+		first_responded_at = (select min(created_at) from ticket_messages where ticket_id = t.id and kind = 'reply'),
+		resolved_at = case when t.resolved_at is not null then (select max(created_at) from ticket_messages where ticket_id = t.id) + interval '20 minutes' end,
+		updated_at = now() - $2::interval / 2
+		where t.id = $1`, ticketID, fmt.Sprintf("%d hours", int(age.Hours())))
+	return err
 }
 
 func demoPeople(ctx context.Context, pool *pgxpool.Pool, c *client, orgID string, now time.Time, team []teamMember) error {

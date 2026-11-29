@@ -161,6 +161,7 @@ func systemAccount(ctx context.Context, q db.Q, orgID, key string) (string, erro
 
 func accountOfType(ctx context.Context, q db.Q, orgID, id, typ string) (bool, error) {
 	var ok bool
-	err := q.QueryRow(ctx, `select exists(select 1 from ledger_accounts where org_id = $1 and id::text = $2 and type = $3)`, orgID, id, typ).Scan(&ok)
+	err := q.QueryRow(ctx, `select exists(select 1 from ledger_accounts where org_id = $1 and id::text = $2 and type = $3
+		and coalesce(system_key, '') not in ('receivables'))`, orgID, id, typ).Scan(&ok)
 	return ok, err
 }

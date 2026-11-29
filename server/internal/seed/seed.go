@@ -377,7 +377,7 @@ func Demo(ctx context.Context, pool *pgxpool.Pool, h http.Handler) error {
 	if err := demoProjects(c, now, owners, companyIDs, dealIDs); err != nil {
 		return err
 	}
-	if err := demoDesk(c, owners, companyIDs, contactIDs); err != nil {
+	if err := demoDesk(ctx, pool, c, owners, companyIDs, contactIDs); err != nil {
 		return err
 	}
 	if err := demoPeople(ctx, pool, c, signup.OrgID, now, team.Items); err != nil {
