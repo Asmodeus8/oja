@@ -420,3 +420,26 @@ func domain(email string) string {
 	}
 	return email
 }
+
+func Reset(ctx context.Context, pool *pgxpool.Pool, h http.Handler) error {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `select pg_advisory_lock(7316002)`); err != nil {
+		return err
+	}
+	defer conn.Exec(context.Background(), `select pg_advisory_unlock(7316002)`)
+	var tables string
+	if err := conn.QueryRow(ctx, `select coalesce(string_agg(quote_ident(tablename), ', '), '') from pg_tables
+		where schemaname = 'public' and tablename <> 'schema_migrations'`).Scan(&tables); err != nil {
+		return err
+	}
+	if tables != "" {
+		if _, err := conn.Exec(ctx, `truncate `+tables+` restart identity cascade`); err != nil {
+			return err
+		}
+	}
+	return Demo(ctx, pool, h)
+}

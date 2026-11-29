@@ -53,7 +53,7 @@ function LoginForm() {
           >
             <span>
               <span className="block text-[13.5px] font-semibold text-brand-ink">Explore the demo company</span>
-              <span className="block text-[12.5px] text-brand-ink/70">Adeyemi Solar &amp; Power Ltd, with six months of data</span>
+              <span className="block text-[12.5px] text-brand-ink/70">Adeyemi Solar &amp; Power Ltd. Change anything, it resets every night</span>
             </span>
             <span className="shrink-0 pl-3 text-[13px] font-medium text-brand">Enter →</span>
           </button>

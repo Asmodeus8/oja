@@ -4,7 +4,7 @@ An open-source business suite for small and growing companies. CRM, Books, Proje
 
 Built with Go, PostgreSQL and Next.js.
 
-**Live demo:** https://oja-sigma.vercel.app. Choose *Explore the demo company*. The free API sleeps when idle, so the first load can take about 30 seconds.
+**Live demo:** https://oja-sigma.vercel.app. Choose *Explore the demo company*. The free API sleeps when idle, so the first load can take about 30 seconds. The demo resets every night at 03:00 WAT.
 
 ![Home dashboard](docs/screenshots/home.png)
 
@@ -107,6 +107,7 @@ cd web && npm ci && API_URL=http://localhost:8080 npm run dev
 | `ALLOW_SIGNUP` | `true` | Allow new organisations to sign up |
 | `DEMO_MODE` | `false` | Create the demo company on start |
 | `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
+| `DEMO_RESET_TOKEN` | unset | With `DEMO_MODE`, enables `POST /api/demo/reset` (Bearer token), which wipes all data and reseeds the demo. The `demo-reset` workflow calls it nightly |
 | `API_URL` (web) | `http://localhost:8080` | Where the web app reaches the API |
 
 CI runs gofmt, go vet and the Go tests against a real PostgreSQL. It also type-checks, lints and builds the web app on every push.

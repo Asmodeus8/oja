@@ -41,6 +41,10 @@ func requestLog(next http.Handler) http.Handler {
 }
 
 func Router(cfg config.Config, pool *pgxpool.Pool) http.Handler {
+	return router(cfg, pool, false)
+}
+
+func router(cfg config.Config, pool *pgxpool.Pool, syncReset bool) http.Handler {
 	authSvc := &auth.Service{Pool: pool, CookieSecure: cfg.CookieSecure, AllowSignup: cfg.AllowSignup, Bootstrap: Bootstrap}
 	orgSvc := &org.Service{Pool: pool}
 	crmSvc := &crm.Service{Pool: pool}
@@ -51,6 +55,7 @@ func Router(cfg config.Config, pool *pgxpool.Pool) http.Handler {
 	h := httpx.H
 
 	r := chi.NewRouter()
+	var root http.Handler = r
 	r.Use(middleware.RequestID, middleware.RealIP, requestLog, middleware.Recoverer, middleware.Timeout(30*time.Second))
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
@@ -66,6 +71,9 @@ func Router(cfg config.Config, pool *pgxpool.Pool) http.Handler {
 		r.Post("/auth/signup", h(authSvc.Signup))
 		r.Post("/auth/login", h(authSvc.Login))
 		r.Post("/auth/logout", h(authSvc.Logout))
+		if cfg.DemoMode && cfg.ResetToken != "" {
+			r.Method(http.MethodPost, "/demo/reset", &demoReset{pool: pool, token: cfg.ResetToken, handler: func() http.Handler { return root }, wait: syncReset})
+		}
 		r.Get("/config", func(w http.ResponseWriter, _ *http.Request) {
 			httpx.JSON(w, 200, map[string]any{"allow_signup": cfg.AllowSignup, "demo": cfg.DemoMode})
 		})

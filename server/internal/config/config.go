@@ -11,6 +11,7 @@ type Config struct {
 	CookieSecure bool
 	AllowSignup  bool
 	DemoMode     bool
+	ResetToken   string
 }
 
 func Load() Config {
@@ -24,6 +25,7 @@ func Load() Config {
 		CookieSecure: boolEnv("COOKIE_SECURE", false),
 		AllowSignup:  boolEnv("ALLOW_SIGNUP", true),
 		DemoMode:     boolEnv("DEMO_MODE", false),
+		ResetToken:   os.Getenv("DEMO_RESET_TOKEN"),
 	}
 }
 

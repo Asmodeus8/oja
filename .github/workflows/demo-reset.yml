@@ -1,0 +1,18 @@
+name: demo-reset
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake the API
+        run: curl -s -o /dev/null --retry 6 --retry-delay 15 --retry-all-errors --max-time 90 "${{ vars.DEMO_API_URL }}/readyz"
+      - name: Reset the demo company
+        run: |
+          curl -fsS -X POST --retry 3 --retry-delay 20 --retry-all-errors --max-time 60 \
+            -H "Authorization: Bearer ${{ secrets.DEMO_RESET_TOKEN }}" \
+            "${{ vars.DEMO_API_URL }}/api/demo/reset"
