@@ -4,6 +4,8 @@ An open-source business suite for small and growing companies. CRM, Books, Proje
 
 Built with Go, PostgreSQL and Next.js.
 
+**Live demo:** https://oja-sigma.vercel.app. Choose *Explore the demo company*. The free API sleeps when idle, so the first load can take about 30 seconds.
+
 ![Home dashboard](docs/screenshots/home.png)
 
 ## What's inside
