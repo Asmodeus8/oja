@@ -14,8 +14,12 @@ type Config struct {
 }
 
 func Load() Config {
+	addr := env("ADDR", ":8080")
+	if port := os.Getenv("PORT"); port != "" && os.Getenv("ADDR") == "" {
+		addr = ":" + port
+	}
 	return Config{
-		Addr:         env("ADDR", ":8080"),
+		Addr:         addr,
 		DatabaseURL:  env("DATABASE_URL", "postgres://oja:oja@localhost:5432/oja?sslmode=disable"),
 		CookieSecure: boolEnv("COOKIE_SECURE", false),
 		AllowSignup:  boolEnv("ALLOW_SIGNUP", true),
