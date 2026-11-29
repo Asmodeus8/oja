@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: oja-api
+    runtime: docker
+    plan: free
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /readyz
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DEMO_MODE
+        value: "true"
+      - key: ALLOW_SIGNUP
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
