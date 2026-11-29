@@ -10,8 +10,11 @@ import (
 	"github.com/Asmodeus8/oja/server/internal/books"
 	"github.com/Asmodeus8/oja/server/internal/config"
 	"github.com/Asmodeus8/oja/server/internal/crm"
+	"github.com/Asmodeus8/oja/server/internal/desk"
 	"github.com/Asmodeus8/oja/server/internal/httpx"
 	"github.com/Asmodeus8/oja/server/internal/org"
+	"github.com/Asmodeus8/oja/server/internal/people"
+	"github.com/Asmodeus8/oja/server/internal/projects"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5"
@@ -22,7 +25,10 @@ func Bootstrap(ctx context.Context, tx pgx.Tx, orgID string) error {
 	if err := crm.Bootstrap(ctx, tx, orgID); err != nil {
 		return err
 	}
-	return books.Bootstrap(ctx, tx, orgID)
+	if err := books.Bootstrap(ctx, tx, orgID); err != nil {
+		return err
+	}
+	return desk.Bootstrap(ctx, tx, orgID)
 }
 
 func requestLog(next http.Handler) http.Handler {
@@ -39,6 +45,9 @@ func Router(cfg config.Config, pool *pgxpool.Pool) http.Handler {
 	orgSvc := &org.Service{Pool: pool}
 	crmSvc := &crm.Service{Pool: pool}
 	booksSvc := &books.Service{Pool: pool}
+	projectSvc := &projects.Service{Pool: pool}
+	deskSvc := &desk.Service{Pool: pool}
+	peopleSvc := &people.Service{Pool: pool}
 	h := httpx.H
 
 	r := chi.NewRouter()
@@ -127,6 +136,53 @@ func Router(cfg config.Config, pool *pgxpool.Pool) http.Handler {
 					r.Post("/{kind}/{id}/payments", h(booksSvc.RecordPayment))
 					r.Delete("/{kind}/{id}/payments/{paymentID}", h(booksSvc.DeletePayment))
 					r.Post("/{kind}/{id}/{action}", h(booksSvc.Transition))
+				})
+
+				r.Route("/projects", func(r chi.Router) {
+					r.Get("/summary", h(projectSvc.Summary))
+					r.Get("/tasks", h(projectSvc.ListTasks))
+					r.Post("/tasks", h(projectSvc.CreateTask))
+					r.Get("/tasks/{id}", h(projectSvc.GetTask))
+					r.Patch("/tasks/{id}", h(projectSvc.UpdateTask))
+					r.Delete("/tasks/{id}", h(projectSvc.DeleteTask))
+					r.Get("/tasks/{id}/comments", h(projectSvc.Comments))
+					r.Post("/tasks/{id}/comments", h(projectSvc.AddComment))
+					r.Get("/time", h(projectSvc.ListTime))
+					r.Post("/time", h(projectSvc.LogTime))
+					r.Delete("/time/{id}", h(projectSvc.DeleteTime))
+					r.Get("/", h(projectSvc.List))
+					r.Post("/", h(projectSvc.Create))
+					r.Get("/{id}", h(projectSvc.Get))
+					r.Patch("/{id}", h(projectSvc.Update))
+					r.With(admin).Delete("/{id}", h(projectSvc.Delete))
+				})
+
+				r.Route("/desk", func(r chi.Router) {
+					r.Get("/summary", h(deskSvc.Summary))
+					r.Get("/sla", h(deskSvc.ListSLA))
+					r.With(admin).Put("/sla", h(deskSvc.UpdateSLA))
+					r.Get("/tickets", h(deskSvc.List))
+					r.Post("/tickets", h(deskSvc.Create))
+					r.Get("/tickets/{id}", h(deskSvc.Get))
+					r.Patch("/tickets/{id}", h(deskSvc.Update))
+					r.Post("/tickets/{id}/messages", h(deskSvc.AddMessage))
+				})
+
+				r.Route("/people", func(r chi.Router) {
+					r.Get("/summary", h(peopleSvc.Summary))
+					r.Get("/me", h(peopleSvc.Me))
+					r.Get("/departments", h(peopleSvc.Departments))
+					r.Get("/employees", h(peopleSvc.List))
+					r.With(admin).Post("/employees", h(peopleSvc.Create))
+					r.Get("/employees/{id}", h(peopleSvc.Get))
+					r.With(admin).Patch("/employees/{id}", h(peopleSvc.Update))
+					r.Get("/leave", h(peopleSvc.ListLeave))
+					r.Post("/leave", h(peopleSvc.RequestLeave))
+					r.Get("/leave/balances", h(peopleSvc.Balances))
+					r.Post("/leave/{id}/{action}", h(peopleSvc.DecideLeave))
+					r.With(admin).Get("/attendance", h(peopleSvc.Attendance))
+					r.Get("/attendance/today", h(peopleSvc.MyDay))
+					r.Post("/attendance/{action}", h(peopleSvc.Clock))
 				})
 			})
 		})

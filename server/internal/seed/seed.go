@@ -99,10 +99,7 @@ func Demo(ctx context.Context, pool *pgxpool.Pool, h http.Handler) error {
 		}
 	}
 	var team struct {
-		Items []struct {
-			UserID string `json:"user_id"`
-			Email  string `json:"email"`
-		} `json:"items"`
+		Items []teamMember `json:"items"`
 	}
 	if err := c.do("GET", "/members", nil, &team); err != nil {
 		return err
@@ -375,6 +372,15 @@ func Demo(ctx context.Context, pool *pgxpool.Pool, h http.Handler) error {
 	if err := c.do("POST", "/books/expenses", map[string]any{
 		"vendor": "Instagram Ads", "description": "Harmattan solar campaign", "amount": naira(150_000), "expense_account_id": acct["6600"], "date": day(now.AddDate(0, 0, -3)),
 	}, nil); err != nil {
+		return err
+	}
+	if err := demoProjects(c, now, owners, companyIDs, dealIDs); err != nil {
+		return err
+	}
+	if err := demoDesk(c, owners, companyIDs, contactIDs); err != nil {
+		return err
+	}
+	if err := demoPeople(ctx, pool, c, signup.OrgID, now, team.Items); err != nil {
 		return err
 	}
 	slog.Info("demo data created", "email", DemoEmail)

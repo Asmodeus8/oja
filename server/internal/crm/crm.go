@@ -8,6 +8,7 @@ import (
 	"github.com/Asmodeus8/oja/server/internal/db"
 	"github.com/Asmodeus8/oja/server/internal/httpx"
 	"github.com/Asmodeus8/oja/server/internal/org"
+	"github.com/Asmodeus8/oja/server/internal/ref"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -40,40 +41,11 @@ func Bootstrap(ctx context.Context, tx pgx.Tx, orgID string) error {
 	return nil
 }
 
-var ownedTables = map[string]string{
-	"company": "companies",
-	"contact": "contacts",
-	"deal":    "deals",
-	"stage":   "pipeline_stages",
-	"user":    "memberships",
-}
-
 func owned(ctx context.Context, q db.Q, orgID, kind, field string, id *string, v httpx.V) error {
-	if id == nil || *id == "" {
-		return nil
-	}
-	table := ownedTables[kind]
-	col := "id"
-	if kind == "user" {
-		col = "user_id"
-	}
-	var ok bool
-	err := q.QueryRow(ctx, `select exists(select 1 from `+table+` where org_id = $1 and `+col+`::text = $2)`, orgID, *id).Scan(&ok)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		v[field] = "Pick a valid " + kind
-	}
-	return nil
+	return ref.Check(ctx, q, orgID, v, field, kind, id)
 }
 
-func nullable(s *string) any {
-	if s == nil || *s == "" {
-		return nil
-	}
-	return *s
-}
+func nullable(s *string) any { return ref.Null(s) }
 
 type Summary struct {
 	OpenDeals     int64          `json:"open_deals"`
